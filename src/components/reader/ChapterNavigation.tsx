@@ -37,7 +37,7 @@ export default function ChapterNavigation({
         {nextChapterId ? (
           <Link
             href={`/read/${provider}/${nextChapterId}`}
-            className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-bold text-white transition-all cursor-pointer shadow-lg glow-green-sm"
+            className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-bold text-zinc-950 transition-all cursor-pointer shadow-lg glow-green-sm"
           >
             <span>Next Chapter</span>
             <ArrowRight className="h-4 w-4" />

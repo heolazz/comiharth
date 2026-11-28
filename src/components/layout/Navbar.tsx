@@ -128,7 +128,7 @@ function NavbarContent() {
                     href={link.href}
                     className={`flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold rounded-full transition-all duration-300 ${
                       isActive
-                        ? "bg-accent-green text-white shadow-md shadow-accent-green/20"
+                        ? "bg-accent-green text-zinc-950 shadow-md shadow-accent-green/20"
                         : `${isScrolled || !isHomePage ? 'text-muted-text hover:text-foreground hover:bg-surface' : 'text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white hover:bg-white/20 dark:hover:bg-black/20'}`
                     }`}
                   >

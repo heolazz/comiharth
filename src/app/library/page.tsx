@@ -82,7 +82,7 @@ export default function LibraryPage() {
           </div>
           <Link
             href="/search"
-            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-white transition-colors cursor-pointer mt-2 shadow-md glow-green-sm"
+            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-zinc-950 transition-colors cursor-pointer mt-2 shadow-md glow-green-sm"
           >
             <Compass className="h-4 w-4" />
             <span>Discover Comics</span>

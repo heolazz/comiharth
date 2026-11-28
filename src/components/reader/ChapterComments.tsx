@@ -157,7 +157,7 @@ export default function Comments({ id, provider = "shinigami", type = "chapter",
           </div>
           <button
             onClick={() => fetchComments(1, false)}
-            className="flex items-center gap-2 h-9 px-4 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-white transition-colors mt-2"
+            className="flex items-center gap-2 h-9 px-4 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-zinc-950 transition-colors mt-2"
           >
             <span>Retry Connection</span>
           </button>

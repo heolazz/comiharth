@@ -262,7 +262,7 @@ function HomePageContent() {
                     <div className="flex flex-wrap gap-2 md:gap-3 items-center mt-1 md:mt-4 justify-start">
                       <Link
                         href={trendingComics[currentSlide].latest_chapter_id ? `/read/${currentSource}/${trendingComics[currentSlide].manga_id}~${trendingComics[currentSlide].latest_chapter_id}` : `/comic/${currentSource}/${trendingComics[currentSlide].manga_id}`}
-                        className="flex items-center gap-1.5 md:gap-2 h-8 px-4 md:h-12 md:px-8 rounded-lg md:rounded-xl bg-accent-green hover:bg-green-600 text-xs md:text-sm font-bold text-white transition-all shadow-lg shadow-green-500/20 cursor-pointer"
+                        className="flex items-center gap-1.5 md:gap-2 h-8 px-4 md:h-12 md:px-8 rounded-lg md:rounded-xl bg-accent-green hover:bg-green-600 text-xs md:text-sm font-bold text-zinc-950 transition-all shadow-lg shadow-green-500/20 cursor-pointer"
                       >
                         <Play className="h-3 w-3 md:h-4 md:w-4 fill-current" />
                         <span>Read</span>
@@ -395,7 +395,7 @@ function HomePageContent() {
 
                 <Link
                   href={`/read/${item.provider}/${item.chapterId}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface border border-border-dark hover:bg-accent-green hover:border-accent-green text-muted-text hover:text-white transition-all cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface border border-border-dark hover:bg-accent-green hover:border-accent-green text-muted-text hover:text-zinc-950 transition-all cursor-pointer"
                   title="Resume Reading"
                 >
                   <Play className="h-3 w-3 fill-current ml-0.5" />
@@ -434,7 +434,7 @@ function HomePageContent() {
                 key={tab}
                 onClick={() => setRecTab(tab)}
                 className={`px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${recTab === tab
-                    ? "bg-accent-green text-white shadow-sm"
+                    ? "bg-accent-green text-zinc-950 shadow-sm"
                     : "text-muted-text hover:text-foreground hover:bg-surface"
                   }`}
               >
@@ -484,7 +484,7 @@ function HomePageContent() {
                 key={tab}
                 onClick={() => setRecentTab(tab)}
                 className={`px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${recentTab === tab
-                    ? "bg-accent-green text-white shadow-sm"
+                    ? "bg-accent-green text-zinc-950 shadow-sm"
                     : "text-muted-text hover:text-foreground hover:bg-surface"
                   }`}
               >
@@ -534,7 +534,7 @@ function HomePageContent() {
                 key={tab}
                 onClick={() => setPopularTab(tab)}
                 className={`px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${popularTab === tab
-                    ? "bg-accent-green text-white shadow-sm"
+                    ? "bg-accent-green text-zinc-950 shadow-sm"
                     : "text-muted-text hover:text-foreground hover:bg-surface"
                   }`}
               >

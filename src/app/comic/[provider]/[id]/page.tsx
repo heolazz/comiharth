@@ -354,7 +354,7 @@ export default function ComicDetailPage({
               {resumeChapterId ? (
                 <Link
                   href={`/read/${provider}/${resumeChapterId}`}
-                  className="flex items-center gap-2.5 h-12 px-8 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-extrabold text-white transition-all shadow-lg glow-green cursor-pointer"
+                  className="flex items-center gap-2.5 h-12 px-8 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-extrabold text-zinc-950 transition-all shadow-lg glow-green cursor-pointer"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Resume Chapter {resumeChapterNum}</span>
@@ -362,7 +362,7 @@ export default function ComicDetailPage({
               ) : firstChapter ? (
                 <Link
                   href={`/read/${provider}/${firstChapter.id}`}
-                  className="flex items-center gap-2.5 h-12 px-8 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-extrabold text-white transition-all shadow-lg glow-green cursor-pointer"
+                  className="flex items-center gap-2.5 h-12 px-8 rounded-2xl bg-accent-green hover:bg-green-600 text-sm font-extrabold text-zinc-950 transition-all shadow-lg glow-green cursor-pointer"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Start Reading Ch. {firstChapter.chapterNumber}</span>
