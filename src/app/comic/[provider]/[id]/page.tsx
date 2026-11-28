@@ -3,8 +3,9 @@
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ComicDetail, Chapter } from "@/lib/providers/types";
+import { ComicDetail, Chapter, ComicSearchResult } from "@/lib/providers/types";
 import ChapterList from "@/components/comic/ChapterList";
+import ComicSlider from "@/components/comic/ComicSlider";
 import Comments from "@/components/reader/ChapterComments";
 import { ArrowLeft, Play, Heart, Star, BookOpen, User, Loader2 } from "lucide-react";
 
@@ -33,6 +34,7 @@ export default function ComicDetailPage({
   
   const [comic, setComic] = useState<ComicDetail | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [similarComics, setSimilarComics] = useState<ComicSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isFavorited, setIsFavorited] = useState(false);
@@ -45,23 +47,33 @@ export default function ComicDetailPage({
       setIsLoading(true);
       setError("");
       try {
-        // Fetch comic details
-        const detailRes = await fetch(`/api/comic/${provider}/${id}`);
+        // Fetch comic details, chapters, and similar comics in parallel
+        const [detailRes, chaptersRes, similarJson] = await Promise.all([
+          fetch(`/api/comic/${provider}/${id}`),
+          fetch(`/api/chapters/${provider}/${id}`),
+          fetch(`/api/comic/${provider}/${id}/similar`)
+            .then((res) => (res.ok ? res.json() : null))
+            .catch(() => null),
+        ]);
+
         if (!detailRes.ok) throw new Error("Failed to load comic details");
         const detailJson = await detailRes.json();
-        
+
         if (detailJson.success) {
           setComic(detailJson.data);
         } else {
           throw new Error(detailJson.error?.message || "Failed to load comic details");
         }
 
-        const chaptersRes = await fetch(`/api/chapters/${provider}/${id}`);
         if (chaptersRes.ok) {
           const chaptersJson = await chaptersRes.json();
           if (chaptersJson.success) {
             setChapters(chaptersJson.data);
           }
+        }
+
+        if (similarJson?.success && Array.isArray(similarJson.data)) {
+          setSimilarComics(similarJson.data);
         }
 
         // Self-healing: Update cover in localStorage if it was missing or broken
@@ -369,6 +381,16 @@ export default function ComicDetailPage({
         <section className="mt-6 pt-10 border-t border-border-dark/20">
           <ChapterList chapters={chapters} provider={provider} />
         </section>
+
+        {/* Similar Comics Section */}
+        {similarComics.length > 0 && (
+          <section className="mt-4 pt-10 border-t border-border-dark/20 flex flex-col gap-5">
+            <h2 className="text-lg md:text-xl font-display font-extrabold text-foreground">
+              Similar Comics
+            </h2>
+            <ComicSlider comics={similarComics} />
+          </section>
+        )}
 
         {/* Dynamic Reviews/Comments Section */}
         {(provider === "shinigami" || provider === "komikcast") && (

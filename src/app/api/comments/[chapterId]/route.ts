@@ -128,17 +128,22 @@ export async function GET(
       });
     }
 
-    // Shinigami logic
-    const prefix = type === "series" ? "series%2F" : "chapter%2F";
-    const sortBy = searchParams.get("sortBy") || "like_desc";
+    // Shinigami Comments API v2 logic
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limit = Math.max(1, Number(pageSize) || 10);
+    const offset = (pageNum - 1) * limit;
 
-    const realId = (type === "chapter" && chapterId.includes("~"))
-      ? chapterId.split("~")[1]
-      : (type === "chapter" && chapterId.includes("-chapter-"))
-        ? chapterId.split("-chapter-")[1]
-        : chapterId;
+    let pageKey = `manga:${chapterId}`;
+    if (type === "chapter") {
+      if (chapterId.includes("~")) {
+        const [comicId, realChapterId] = chapterId.split("~");
+        pageKey = `manga:${comicId}:chapter:${realChapterId}`;
+      } else {
+        pageKey = `chapter:${chapterId}`;
+      }
+    }
 
-    const targetUrl = `https://commento.shngm.io/api/comment?path=${prefix}${encodeURIComponent(realId)}&pageSize=${pageSize}&page=${page}&lang=en&sortBy=${sortBy}`;
+    const targetUrl = `https://api.shinigami.io/comment/api/v2/comments?page_key=${encodeURIComponent(pageKey)}&offset=${offset}&limit=${limit}`;
 
     console.log(`Proxying comment request to: ${targetUrl}`);
 
@@ -153,8 +158,69 @@ export async function GET(
       throw new Error(`Failed to fetch comments: ${response.status} ${response.statusText}`);
     }
 
-    const data = await response.json();
-    return NextResponse.json({ success: true, data });
+    const rawData = await response.json();
+    const rawComments: any[] = Array.isArray(rawData.comments) ? rawData.comments : [];
+
+    const mapV2Comment = (c: any) => {
+      const parsedTime = c.date ? new Date(c.date.replace(" ", "T") + "+08:00").getTime() : Date.now();
+      return {
+        status: c.is_deleted ? "deleted" : "approved",
+        comment: c.content_marked || c.content || "",
+        link: "",
+        nick: c.nick || c.username || "Anonymous",
+        pid: c.rid || null,
+        rid: c.rid || null,
+        user_id: c.user_id || 0,
+        sticky: Boolean(c.is_pinned),
+        like: c.vote_up || 0,
+        objectId: c.id,
+        level: 0,
+        type: c.is_admin ? "admin" : c.is_moderator ? "moderator" : "user",
+        label: c.badges?.[0]?.name || null,
+        avatar: c.avatar_url || "",
+        orig: c.content || "",
+        time: Number.isNaN(parsedTime) ? Date.now() : parsedTime,
+        children: [] as any[],
+      };
+    };
+
+    const byId = new Map<number, any>();
+    const roots: any[] = [];
+
+    for (const raw of rawComments) {
+      const mapped = mapV2Comment(raw);
+      byId.set(mapped.objectId, mapped);
+    }
+
+    for (const raw of rawComments) {
+      const mapped = byId.get(raw.id);
+      if (raw.rid && raw.rid !== 0 && byId.has(raw.rid)) {
+        const parent = byId.get(raw.rid);
+        mapped.reply_user = {
+          nick: parent.nick,
+          link: "",
+          avatar: parent.avatar,
+        };
+        parent.children.push(mapped);
+      } else {
+        roots.push(mapped);
+      }
+    }
+
+    const totalRoots = rawData.roots_count ?? roots.length;
+    const totalCount = rawData.count ?? totalRoots;
+    const totalPages = Math.max(1, Math.ceil(totalRoots / limit));
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        data: {
+          count: totalCount,
+          totalPages,
+          data: sortChildrenAscending(roots),
+        }
+      }
+    });
   } catch (error: any) {
     console.error("Comments Proxy Error:", error);
     return NextResponse.json(

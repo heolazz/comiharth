@@ -2,14 +2,93 @@ import { MangaProvider, ComicSearchResult, ComicDetail, Chapter, ChapterPages } 
 
 export class ShinigamiProvider implements MangaProvider {
   name = "shinigami";
-  private apiBase = "https://api.shngm.io/v1";
+  private apiBase = "https://api.shinigami.io/v1";
+  private totalCountCache = new Map<string, { totalCount: number; expiresAt: number }>();
 
-  async search(query: string, page = 1, format = "", genre = "", status = "", sort = ""): Promise<{ results: ComicSearchResult[], totalCount?: number }> {
+  private async resolveTotalCount(baseUrl: URL, currentPage: number, limit: number): Promise<number | undefined> {
+    const cacheKey = baseUrl.toString();
+    const cached = this.totalCountCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.totalCount;
+    }
+
+    const fetchPageCount = async (p: number): Promise<number> => {
+      const probeUrl = new URL(baseUrl.toString());
+      probeUrl.searchParams.set("offset", String((p - 1) * limit));
+      probeUrl.searchParams.set("limit", String(limit));
+      const res = await fetch(probeUrl.toString(), { next: { revalidate: 300 } });
+      if (!res.ok) return 0;
+      const json = await res.json();
+      return Array.isArray(json.data) ? json.data.length : 0;
+    };
+
+    // Probe checkpoints in parallel to bracket the last page in 1 round-trip
+    const checkpoints = [16, 32, 48, 64, 96, 128].filter((p) => p > currentPage);
+    const probeResults = await Promise.all(checkpoints.map((p) => fetchPageCount(p)));
+
+    let lo = currentPage;
+    let hi = checkpoints[checkpoints.length - 1] || currentPage + 32;
+    let foundUpper = false;
+
+    for (let i = 0; i < checkpoints.length; i++) {
+      if (probeResults[i] === 0) {
+        hi = checkpoints[i] - 1;
+        foundUpper = true;
+        break;
+      }
+      lo = checkpoints[i];
+    }
+
+    if (!foundUpper) {
+      while ((await fetchPageCount(hi)) > 0 && hi < 512) {
+        lo = hi;
+        hi *= 2;
+      }
+    }
+
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const len = await fetchPageCount(mid);
+      if (len > 0) lo = mid;
+      else hi = mid - 1;
+    }
+
+    const lastLen = await fetchPageCount(lo);
+    const totalCount = (lo - 1) * limit + (lastLen || limit);
+    this.totalCountCache.set(cacheKey, { totalCount, expiresAt: Date.now() + 5 * 60 * 1000 });
+    return totalCount;
+  }
+
+  private mapMangaListItem(item: any): ComicSearchResult {
+    const cover = item.cover_portrait_url || item.cover_image_url || "";
+
+    let type: ComicSearchResult["type"] = "manga";
+    const formatStr = item.taxonomy?.Format?.[0]?.slug || "";
+    if (formatStr.includes("manhwa")) type = "manhwa";
+    else if (formatStr.includes("manhua")) type = "manhua";
+    else if (item.country_id === "KR") type = "manhwa";
+    else if (item.country_id === "CN") type = "manhua";
+    else if (item.country_id === "JP") type = "manga";
+
+    return {
+      id: item.manga_id,
+      provider: "shinigami",
+      title: item.title,
+      altTitles: item.alternative_title ? [item.alternative_title] : [],
+      cover,
+      type,
+      status: item.status === 1 ? "ongoing" : item.status === 2 ? "completed" : "unknown",
+      latestChapter: item.latest_chapter_number ? `Ch. ${item.latest_chapter_number}` : undefined
+    };
+  }
+
+  async search(query: string, page = 1, format = "", genre = "", status = "", sort = "", theme = ""): Promise<{ results: ComicSearchResult[], totalCount?: number }> {
     try {
       const limit = 24;
+      const offset = (Math.max(1, page) - 1) * limit;
       const url = new URL(`${this.apiBase}/manga/list`);
-      url.searchParams.set("page", String(page));
-      url.searchParams.set("page_size", String(limit));
+      url.searchParams.set("offset", String(offset));
+      url.searchParams.set("limit", String(limit));
       if (sort === "title-asc") {
         url.searchParams.set("sort", "title");
         url.searchParams.set("sort_order", "asc");
@@ -31,6 +110,11 @@ export class ShinigamiProvider implements MangaProvider {
         url.searchParams.set("genre", genre.trim().toLowerCase());
       }
 
+      // Pass theme filter if defined
+      if (theme && theme !== "all") {
+        url.searchParams.set("theme", theme.trim().toLowerCase());
+      }
+
       // Pass status filter if defined (Shinigami supports string or numeric IDs; strings like 'ongoing' usually map correctly)
       if (status && status !== "all") {
         url.searchParams.set("status", status.trim().toLowerCase());
@@ -47,30 +131,19 @@ export class ShinigamiProvider implements MangaProvider {
       const json = await res.json();
       if (!json.data || !Array.isArray(json.data)) return { results: [] };
 
-      const totalCount = json.meta?.total_record;
+      const results = json.data.map((item: any) => this.mapMangaListItem(item));
 
-      const results = json.data.map((item: any) => {
-        const cover = item.cover_portrait_url || item.cover_image_url || "";
-        
-        let type: any = "manga";
-        const formatStr = item.taxonomy?.Format?.[0]?.slug || "";
-        if (formatStr.includes("manhwa")) type = "manhwa";
-        else if (formatStr.includes("manhua")) type = "manhua";
-        else if (item.country_id === 'KR') type = "manhwa";
-        else if (item.country_id === 'CN') type = "manhua";
-        else if (item.country_id === 'JP') type = "manga";
-
-        return {
-          id: item.manga_id,
-          provider: "shinigami",
-          title: item.title,
-          altTitles: item.alternative_title ? [item.alternative_title] : [],
-          cover: cover,
-          type: type,
-          status: item.status === 1 ? "ongoing" : item.status === 2 ? "completed" : "unknown",
-          latestChapter: item.latest_chapter_number ? `Ch. ${item.latest_chapter_number}` : undefined
-        };
-      });
+      let totalCount: number | undefined = json.meta?.total_record;
+      if (totalCount === undefined) {
+        if (!json.meta?.has_next) {
+          totalCount = results.length > 0 ? (Math.max(1, page) - 1) * limit + results.length : 0;
+        } else {
+          const baseUrl = new URL(url.toString());
+          baseUrl.searchParams.delete("offset");
+          baseUrl.searchParams.delete("limit");
+          totalCount = await this.resolveTotalCount(baseUrl, Math.max(1, page), limit);
+        }
+      }
 
       return { results, totalCount };
     } catch (error) {
@@ -126,17 +199,35 @@ export class ShinigamiProvider implements MangaProvider {
 
   async getChapters(id: string, options?: { page?: number }): Promise<Chapter[]> {
     try {
-      const page = options?.page || 1;
-      const res = await fetch(
-        `${this.apiBase}/chapter/${id}/list?page=${page}&page_size=500&sort_by=chapter_number&sort_order=desc`,
-        { next: { revalidate: 300 } }
-      );
-      if (!res.ok) return [];
+      const allItems: any[] = [];
+      let cursor: string | null = null;
+      let hasNext = true;
+      let guard = 0;
 
-      const json = await res.json();
-      if (!json.data || !Array.isArray(json.data)) return [];
+      while (hasNext && guard < 10) {
+        guard++;
+        const url = new URL(`${this.apiBase}/chapter/${id}/list`);
+        url.searchParams.set("limit", "500");
+        url.searchParams.set("sort_by", "chapter_number");
+        url.searchParams.set("sort_order", "desc");
+        if (cursor) {
+          url.searchParams.set("cursor", cursor);
+        } else if (options?.page) {
+          url.searchParams.set("page", String(options.page));
+        }
 
-      return json.data.map((item: any) => {
+        const res = await fetch(url.toString(), { next: { revalidate: 300 } });
+        if (!res.ok) break;
+
+        const json = await res.json();
+        if (!json.data || !Array.isArray(json.data) || json.data.length === 0) break;
+
+        allItems.push(...json.data);
+        hasNext = Boolean(json.meta?.has_next && json.meta?.next_cursor);
+        cursor = json.meta?.next_cursor || null;
+      }
+
+      return allItems.map((item: any) => {
         const rawThumb = item.thumbnail_image_url;
         const isDefault = rawThumb && rawThumb.includes("default.jpg");
         const thumbnail = isDefault ? "/logo.png" : (rawThumb || undefined);
@@ -174,7 +265,7 @@ export class ShinigamiProvider implements MangaProvider {
       const data = json.data;
       if (!data) throw new Error("Shinigami page response data is null");
 
-      const baseUrl = data.base_url || "https://assets.shngm.id";
+      const baseUrl = data.base_url || "https://cdn.shinigami.gg";
       const path = data.chapter?.path || "";
       const files = data.chapter?.data || [];
 
@@ -204,6 +295,24 @@ export class ShinigamiProvider implements MangaProvider {
     } catch (error) {
       console.error(`Shinigami getPages failed for ${chapterId}:`, error);
       throw error;
+    }
+  }
+
+  async getSimilar(id: string): Promise<ComicSearchResult[]> {
+    try {
+      const res = await fetch(`${this.apiBase}/manga/${id}/similar`, {
+        next: { revalidate: 1800 }
+      });
+      if (!res.ok) return [];
+
+      const json = await res.json();
+      const mangas = json.data?.mangas;
+      if (!Array.isArray(mangas)) return [];
+
+      return mangas.map((item: any) => this.mapMangaListItem(item));
+    } catch (error) {
+      console.error(`Shinigami getSimilar failed for ${id}:`, error);
+      return [];
     }
   }
 }

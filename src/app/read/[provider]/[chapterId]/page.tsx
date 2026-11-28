@@ -154,20 +154,23 @@ export default function ReaderPage({
       setError("");
       setCurrentPageIndex(0); // reset page index on chapter change
       try {
-        // 1. Fetch pages
-        const pagesRes = await fetch(`/api/pages/${provider}/${chapterId}`);
+        // Fetch pages, chapters, and comic detail in parallel
+        const [pagesRes, chaptersRes, detailRes] = await Promise.all([
+          fetch(`/api/pages/${provider}/${chapterId}`),
+          fetch(`/api/chapters/${provider}/${comicId}`),
+          fetch(`/api/comic/${provider}/${comicId}`),
+        ]);
+
         if (!pagesRes.ok) throw new Error("Failed to load chapter pages");
         const pagesJson = await pagesRes.json();
-        
+
         if (pagesJson.success) {
           setPagesData(pagesJson.data);
         } else {
           throw new Error(pagesJson.error?.message || "Failed to load chapter pages");
         }
 
-        // 2. Fetch chapters first to determine current chapter details
         let activeChapterNumber = "1";
-        const chaptersRes = await fetch(`/api/chapters/${provider}/${comicId}`);
         if (chaptersRes.ok) {
           const chaptersJson = await chaptersRes.json();
           if (chaptersJson.success) {
@@ -182,13 +185,11 @@ export default function ReaderPage({
           }
         }
 
-        // 3. Fetch comic detail for header
-        const detailRes = await fetch(`/api/comic/${provider}/${comicId}`);
         if (detailRes.ok) {
           const detailJson = await detailRes.json();
           if (detailJson.success) {
             setComic(detailJson.data);
-            
+
             // Save history
             saveToHistory(
               comicId,

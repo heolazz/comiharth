@@ -30,9 +30,12 @@ function NavbarContent() {
   const currentSource = querySource || (typeof window !== "undefined" ? (localStorage.getItem("comic-source") as ComicSource) || "shinigami" : "shinigami");
   const currentLabel = sources.find((item) => item.value === currentSource)?.label ?? "Server 1";
 
-  // Prevent hydration warnings and handle scroll
+  // Prevent hydration warnings, enforce default shinigami source, and handle scroll
   useEffect(() => {
     setMounted(true);
+    if (localStorage.getItem("comic-source") !== "shinigami") {
+      localStorage.setItem("comic-source", "shinigami");
+    }
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
@@ -136,8 +139,8 @@ function NavbarContent() {
               })}
             </nav>
 
-            {/* Source Switcher */}
-            {mounted && (
+            {/* Source Switcher (temporarily hidden — using Shinigami only) */}
+            {false && mounted && (
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setSourceDropdownOpen(!sourceDropdownOpen)}

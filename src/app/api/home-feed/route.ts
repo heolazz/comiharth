@@ -91,6 +91,7 @@ export async function GET(request: Request) {
 
     // Default: Shinigami
     const [
+      homeRecRes,
       recManhwaRes,
       recMangaRes,
       recManhuaRes,
@@ -101,18 +102,20 @@ export async function GET(request: Request) {
       popularWeeklyRes,
       popularAllTimeRes
     ] = await Promise.all([
-      fetch("https://api.shngm.io/v1/manga/list?format=manhwa&page=1&page_size=12&is_recommended=true&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/list?format=manga&page=1&page_size=12&is_recommended=true&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/list?format=manhua&page=1&page_size=12&is_recommended=true&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/list?format=manhwa&page=1&page_size=30&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/list?format=manga&page=1&page_size=30&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/list?format=manhua&page=1&page_size=30&sort=latest&sort_order=desc"),
-      fetch("https://api.shngm.io/v1/manga/top?filter=daily&page=1&page_size=12"),
-      fetch("https://api.shngm.io/v1/manga/top?filter=weekly&page=1&page_size=12"),
-      fetch("https://api.shngm.io/v1/manga/top?filter=all_time&page=1&page_size=12")
+      fetch("https://api.shinigami.io/v1/manga/recommendation/lists/home"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manhwa&page=1&limit=12&is_recommended=true&sort=latest&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manga&page=1&limit=12&sort=popularity&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manhua&page=1&limit=12&sort=popularity&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manhwa&page=1&limit=30&sort=latest&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manga&page=1&limit=30&sort=latest&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/list?format=manhua&page=1&limit=30&sort=latest&sort_order=desc"),
+      fetch("https://api.shinigami.io/v1/manga/top?filter=daily&page=1&limit=12"),
+      fetch("https://api.shinigami.io/v1/manga/top?filter=weekly&page=1&limit=12"),
+      fetch("https://api.shinigami.io/v1/manga/top?filter=all_time&page=1&limit=12")
     ]);
 
     const [
+      homeRec,
       recManhwa,
       recManga,
       recManhua,
@@ -123,6 +126,7 @@ export async function GET(request: Request) {
       popularWeekly,
       popularAllTime
     ] = await Promise.all([
+      homeRecRes.ok ? homeRecRes.json() : Promise.resolve({ data: { mangas: [] } }),
       recManhwaRes.json(),
       recMangaRes.json(),
       recManhuaRes.json(),
@@ -165,10 +169,24 @@ export async function GET(request: Request) {
       return items.filter((item) => item.manga_id !== SHINIGAMI_NEWS_ID);
     };
 
-    // Do not combine, return separately
-    const manhwaData = filterValidComics(recManhwa.data || []).map(mapToComic);
-    const mangaData = filterValidComics(recManga.data || []).map(mapToComic);
-    const manhuaData = filterValidComics(recManhua.data || []).map(mapToComic);
+    const mergeUniqueById = (primary: any[], fallback: any[]) => {
+      const seen = new Set(primary.map((c) => c.id));
+      return [...primary, ...fallback.filter((c) => !seen.has(c.id))].slice(0, 12);
+    };
+
+    const homeRecList = filterValidComics(homeRec.data?.mangas || []).map(mapToComic);
+    const manhwaData = mergeUniqueById(
+      homeRecList.filter((c: any) => c.type === "manhwa"),
+      filterValidComics(recManhwa.data || []).map(mapToComic)
+    );
+    const mangaData = mergeUniqueById(
+      homeRecList.filter((c: any) => c.type === "manga"),
+      filterValidComics(recManga.data || []).map(mapToComic)
+    );
+    const manhuaData = mergeUniqueById(
+      homeRecList.filter((c: any) => c.type === "manhua"),
+      filterValidComics(recManhua.data || []).map(mapToComic)
+    );
 
     return NextResponse.json({
       success: true,

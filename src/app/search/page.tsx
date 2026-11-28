@@ -14,6 +14,7 @@ function SearchContent() {
   const pageParam = parseInt(searchParams.get("page") || "1", 10);
   const formatParam = searchParams.get("format") || "all";
   const genreParam = searchParams.get("genre") || "all";
+  const themeParam = searchParams.get("theme") || "all";
   const statusParam = searchParams.get("status") || "all";
   const sortParam = searchParams.get("sort") || "latest";
 
@@ -27,6 +28,7 @@ function SearchContent() {
   const [currentPage, setCurrentPage] = useState(pageParam);
   const [selectedType, setSelectedType] = useState<string>(formatParam);
   const [selectedGenre, setSelectedGenre] = useState<string>(genreParam);
+  const [selectedTheme, setSelectedTheme] = useState<string>(themeParam);
   const [selectedStatus, setSelectedStatus] = useState<string>(statusParam);
   const [sortBy, setSortBy] = useState<string>(sortParam);
   const [results, setResults] = useState<ComicSearchResult[]>([]);
@@ -37,6 +39,8 @@ function SearchContent() {
   // Filter & Sort States
   const [showFilters, setShowFilters] = useState(false);
   const [komikcastGenres, setKomikcastGenres] = useState<{id: string, name: string}[]>([]);
+  const [shinigamiGenres, setShinigamiGenres] = useState<{slug: string, name: string}[]>([]);
+  const [shinigamiThemes, setShinigamiThemes] = useState<{slug: string, name: string}[]>([]);
 
   useEffect(() => {
     if (activeProvider === "komikcast" && komikcastGenres.length === 0) {
@@ -51,15 +55,41 @@ function SearchContent() {
                 name: g.data.name,
               }))
               .sort((a: any, b: any) => a.name.localeCompare(b.name));
-            console.log("Successfully mapped genres:", genres.length);
             setKomikcastGenres(genres);
-          } else {
-            console.error("Invalid response format:", json);
           }
         })
         .catch((err) => console.error("Failed to fetch komikcast genres catch:", err));
+    } else if (activeProvider === "shinigami") {
+      if (shinigamiGenres.length === 0) {
+        fetch("/api/search?action=genres&provider=shinigami")
+          .then((res) => res.json())
+          .then((json) => {
+            if (json.success && Array.isArray(json.data)) {
+              const genres = json.data
+                .filter((g: any) => g && g.slug && g.name)
+                .map((g: any) => ({ slug: g.slug, name: g.name }))
+                .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));
+              setShinigamiGenres(genres);
+            }
+          })
+          .catch((err) => console.error("Failed to fetch shinigami genres:", err));
+      }
+      if (shinigamiThemes.length === 0) {
+        fetch("/api/search?action=themes&provider=shinigami")
+          .then((res) => res.json())
+          .then((json) => {
+            if (json.success && Array.isArray(json.data)) {
+              const themes = json.data
+                .filter((t: any) => t && t.slug && t.name)
+                .map((t: any) => ({ slug: t.slug, name: t.name }))
+                .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));
+              setShinigamiThemes(themes);
+            }
+          })
+          .catch((err) => console.error("Failed to fetch shinigami themes:", err));
+      }
     }
-  }, [activeProvider, komikcastGenres.length]);
+  }, [activeProvider, komikcastGenres.length, shinigamiGenres.length, shinigamiThemes.length]);
 
   // Sync states when URL parameters change
   useEffect(() => {
@@ -67,9 +97,10 @@ function SearchContent() {
     setCurrentPage(pageParam);
     setSelectedType(formatParam);
     setSelectedGenre(genreParam);
+    setSelectedTheme(themeParam);
     setSelectedStatus(statusParam);
     setSortBy(sortParam);
-  }, [providerParam, pageParam, formatParam, genreParam, statusParam, sortParam]);
+  }, [providerParam, pageParam, formatParam, genreParam, themeParam, statusParam, sortParam]);
 
   useEffect(() => {
     setInputVal(query);
@@ -80,7 +111,7 @@ function SearchContent() {
       try {
         const searchVal = query.trim();
         const res = await fetch(
-          `/api/search?q=${encodeURIComponent(searchVal)}&provider=${activeProvider}&page=${currentPage}&format=${selectedType}&genre=${selectedGenre}&status=${selectedStatus}&sort=${sortBy}`
+          `/api/search?q=${encodeURIComponent(searchVal)}&provider=${activeProvider}&page=${currentPage}&format=${selectedType}&genre=${selectedGenre}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`
         );
         
         if (res.ok) {
@@ -102,47 +133,48 @@ function SearchContent() {
     };
 
     performSearch();
-  }, [query, activeProvider, currentPage, selectedType, selectedGenre, selectedStatus, sortBy]);
+  }, [query, activeProvider, currentPage, selectedType, selectedGenre, selectedTheme, selectedStatus, sortBy]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`/search?q=${encodeURIComponent(inputVal.trim())}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&status=${selectedStatus}&sort=${sortBy}`);
+    router.push(`/search?q=${encodeURIComponent(inputVal.trim())}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`);
   };
 
   const handleProviderChange = (prov: string) => {
     setActiveProvider(prov);
-    router.push(`/search?q=${encodeURIComponent(inputVal.trim())}&provider=${prov}&page=1&format=${selectedType}&genre=${selectedGenre}&status=${selectedStatus}&sort=${sortBy}`);
+    router.push(`/search?q=${encodeURIComponent(inputVal.trim())}&provider=${prov}&page=1&format=${selectedType}&genre=${selectedGenre}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`);
   };
 
   const handlePageChange = (newPage: number) => {
     if (newPage === currentPage || newPage < 1) return;
-    if (totalPages && newPage > totalPages) return;
+    if (hasKnownTotal && totalPages && newPage > totalPages) return;
     setCurrentPage(newPage);
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=${newPage}&format=${selectedType}&genre=${selectedGenre}&status=${selectedStatus}&sort=${sortBy}`);
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=${newPage}&format=${selectedType}&genre=${selectedGenre}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleTypeChange = (t: string) => {
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${t}&genre=${selectedGenre}&status=${selectedStatus}&sort=${sortBy}`);
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${t}&genre=${selectedGenre}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`);
   };
 
   const handleGenreChange = (g: string) => {
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${g}&status=${selectedStatus}&sort=${sortBy}`);
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${g}&theme=${selectedTheme}&status=${selectedStatus}&sort=${sortBy}`);
+  };
+
+  const handleThemeChange = (th: string) => {
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&theme=${th}&status=${selectedStatus}&sort=${sortBy}`);
   };
 
   const handleStatusChange = (s: string) => {
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&status=${s}&sort=${sortBy}`);
-  };
-
-  const handleSortChange = (so: string) => {
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&status=${selectedStatus}&sort=${so}`);
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=${selectedType}&genre=${selectedGenre}&theme=${selectedTheme}&status=${s}&sort=${sortBy}`);
   };
 
   const handleResetFilters = () => {
     setSelectedStatus("all");
     setSortBy("latest");
     setSelectedGenre("all");
-    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=all&genre=all&status=all&sort=latest`);
+    setSelectedTheme("all");
+    router.push(`/search?q=${encodeURIComponent(query)}&provider=${activeProvider}&page=1&format=all&genre=all&theme=all&status=all&sort=latest`);
   };
 
   // Active filter counter
@@ -150,28 +182,46 @@ function SearchContent() {
     let count = 0;
     if (selectedType !== "all") count++;
     if (selectedGenre !== "all") count++;
+    if (selectedTheme !== "all") count++;
     if (selectedStatus !== "all") count++;
     if (sortBy !== "latest") count++;
     return count;
-  }, [selectedType, selectedGenre, selectedStatus, sortBy]);
+  }, [selectedType, selectedGenre, selectedTheme, selectedStatus, sortBy]);
 
   // Dynamic Pagination Calculations
   const ITEMS_PER_PAGE = 24;
+  const hasKnownTotal = Boolean(totalCount && totalCount > 0);
+  const hasUnknownMore = !hasKnownTotal && results.length === ITEMS_PER_PAGE;
 
   const totalPages = useMemo(() => {
-    if (totalCount && totalCount > 0) {
+    if (hasKnownTotal && totalCount) {
       return Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE));
     }
-    // Fallback if totalCount is not provided:
-    return results.length === ITEMS_PER_PAGE ? Math.max(currentPage + 4, 5) : currentPage;
-  }, [totalCount, results.length, currentPage]);
+    return hasUnknownMore ? currentPage + 1 : currentPage;
+  }, [hasKnownTotal, hasUnknownMore, totalCount, currentPage]);
 
-  const hasNextPage = currentPage < totalPages && results.length > 0;
+  const hasNextPage = (hasKnownTotal ? currentPage < totalPages : hasUnknownMore) && results.length > 0;
   const hasPrevPage = currentPage > 1;
 
-  // Smart page numbers generation (1, 2, 3, 4, 5, ..., totalPages)
+  // Smart page numbers generation
   const pageNumbers = useMemo(() => {
     const pages: (number | string)[] = [];
+
+    // When API doesn't expose total record count (e.g. api.shinigami.io/v1),
+    // show window around currentPage + trailing "..." if more pages exist, without a fake final page number.
+    if (!hasKnownTotal) {
+      if (currentPage <= 3) {
+        const end = hasUnknownMore ? 5 : currentPage;
+        for (let i = 1; i <= end; i++) pages.push(i);
+      } else {
+        pages.push(1);
+        pages.push("...");
+        const end = hasUnknownMore ? currentPage + 1 : currentPage;
+        for (let i = currentPage - 1; i <= end; i++) pages.push(i);
+      }
+      if (hasUnknownMore) pages.push("...");
+      return pages;
+    }
 
     if (totalPages <= 7) {
       for (let i = 1; i <= totalPages; i++) {
@@ -347,29 +397,36 @@ function SearchContent() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-              {/* Sorting Filter */}
+              {/* Theme Filter */}
               <div className="flex flex-col gap-3.5">
                 <span className="flex items-center gap-2 text-[11px] font-extrabold text-muted-text uppercase tracking-widest">
-                  Sort Results
+                  Themes
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {[
-                    { value: "latest", label: "Recently Updated" },
-                    { value: "relevance", label: "Relevance" },
-                    { value: "trending", label: "Trending" },
-                    { value: "popular", label: "Popular" },
-                  ].map((opt) => (
+                  <button
+                    onClick={() => handleThemeChange("all")}
+                    className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedTheme === "all"
+                        ? "bg-accent-green text-white"
+                        : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
+                    }`}
+                  >
+                    {selectedTheme === "all" && <Check className="h-3 w-3" />}
+                    All
+                  </button>
+
+                  {shinigamiThemes.map((t) => (
                     <button
-                      key={opt.value}
-                      onClick={() => handleSortChange(opt.value)}
-                      className={`h-10 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                        sortBy === opt.value
+                      key={t.slug}
+                      onClick={() => handleThemeChange(t.slug)}
+                      className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        selectedTheme === t.slug
                           ? "bg-accent-green text-white"
                           : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                       }`}
                     >
-                      {sortBy === opt.value && <Check className="h-3.5 w-3.5" />}
-                      {opt.label}
+                      {selectedTheme === t.slug && <Check className="h-3 w-3" />}
+                      {t.name}
                     </button>
                   ))}
                 </div>
@@ -409,21 +466,32 @@ function SearchContent() {
                       </button>
                     ))
                   ) : (
-                    [
-                      "action", "adventure", "comedy", "drama", 
-                      "fantasy", "romance", "sci-fi", "isekai", "slice-of-life", "thriller"
-                    ].map((g) => (
+                    (shinigamiGenres.length > 0
+                      ? shinigamiGenres
+                      : [
+                          { slug: "action", name: "Action" },
+                          { slug: "adventure", name: "Adventure" },
+                          { slug: "comedy", name: "Comedy" },
+                          { slug: "drama", name: "Drama" },
+                          { slug: "fantasy", name: "Fantasy" },
+                          { slug: "romance", name: "Romance" },
+                          { slug: "sci-fi", name: "Sci-Fi" },
+                          { slug: "isekai", name: "Isekai" },
+                          { slug: "slice-of-life", name: "Slice of Life" },
+                          { slug: "thriller", name: "Thriller" },
+                        ]
+                    ).map((g) => (
                       <button
-                        key={g}
-                        onClick={() => handleGenreChange(g)}
-                        className={`h-9 px-3 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer flex items-center gap-1.5 ${
-                          selectedGenre === g
+                        key={g.slug}
+                        onClick={() => handleGenreChange(g.slug)}
+                        className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                          selectedGenre === g.slug
                             ? "bg-accent-green text-white"
                             : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                         }`}
                       >
-                        {selectedGenre === g && <Check className="h-3 w-3" />}
-                        {g.replace("-", " ")}
+                        {selectedGenre === g.slug && <Check className="h-3 w-3" />}
+                        {g.name}
                       </button>
                     ))
                   )}
@@ -445,17 +513,15 @@ function SearchContent() {
           ) : (
             <span>Browsing index catalog</span>
           )}
-          <span> using </span>
-          <span className="text-accent-green uppercase font-extrabold">{activeProvider}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span>
             Found <span className="text-foreground font-extrabold">{totalCount ? (totalCount >= 1000 ? "1000+" : totalCount) : results.length}</span> titles
           </span>
-          {totalPages > 1 && (
+          {(hasKnownTotal ? totalPages > 1 : currentPage > 1 || hasUnknownMore) && (
             <span className="hidden sm:inline text-muted-text/60 font-medium">
-              • Page {currentPage} of {totalPages}
+              {hasKnownTotal ? `• Page ${currentPage} of ${totalPages}` : `• Page ${currentPage}`}
             </span>
           )}
         </div>
@@ -516,7 +582,9 @@ function SearchContent() {
                   const isBeforeCurrent = idx < pageNumbers.indexOf(currentPage);
                   const jumpTarget = isBeforeCurrent
                     ? Math.max(1, currentPage - 5)
-                    : Math.min(totalPages, currentPage + 5);
+                    : hasKnownTotal
+                    ? Math.min(totalPages, currentPage + 5)
+                    : currentPage + 5;
 
                   return (
                     <button

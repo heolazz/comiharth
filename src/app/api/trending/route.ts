@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     }
 
     // Default: Shinigami
-    const res = await fetch("https://api.shngm.io/v1/manga/top?filter=daily&page=1&page_size=5");
+    const res = await fetch("https://api.shinigami.io/v1/manga/top?filter=daily&page=1&limit=5");
     if (!res.ok) throw new Error("Failed to fetch trending from shinigami");
     const data = await res.json();
     

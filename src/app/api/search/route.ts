@@ -9,9 +9,28 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const format = searchParams.get("format") || "";
     const genre = searchParams.get("genre") || "";
+    const theme = searchParams.get("theme") || "";
     const status = searchParams.get("status") || "";
     const sort = searchParams.get("sort") || "";
     const action = searchParams.get("action");
+
+    if (action === "genres" && providerName === "shinigami") {
+      const res = await fetch("https://api.shinigami.io/v1/taxonomy/list?type=genre&limit=100", {
+        next: { revalidate: 3600 }
+      });
+      if (!res.ok) throw new Error(`Shinigami genres error: ${res.status}`);
+      const json = await res.json();
+      return NextResponse.json({ success: true, data: json.data || [] });
+    }
+
+    if (action === "themes" && providerName === "shinigami") {
+      const res = await fetch("https://api.shinigami.io/v1/taxonomy/list?type=theme&limit=100", {
+        next: { revalidate: 3600 }
+      });
+      if (!res.ok) throw new Error(`Shinigami themes error: ${res.status}`);
+      const json = await res.json();
+      return NextResponse.json({ success: true, data: json.data || [] });
+    }
 
     if (action === "genres" && providerName === "komikcast") {
       const GAS_PROXY_URL = "https://script.google.com/macros/s/AKfycbxcSrY6mQ_hHBvsMk9Qs96BwK5vVImJg6h3zCMGHE3HEBS-g089sMO5wprVHk2bydTPTA/exec";
@@ -28,12 +47,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(genres);
     }
 
-    if (!query && !format && !genre && !status) {
+    if (!query && !format && !genre && !theme && !status) {
       return NextResponse.json({ success: true, data: [] });
     }
 
     const provider = getProvider(providerName);
-    const { results, totalCount } = await provider.search(query, page, format, genre, status, sort);
+    const { results, totalCount } = await provider.search(query, page, format, genre, status, sort, theme);
 
     return NextResponse.json({ success: true, data: results, totalCount });
   } catch (error: any) {

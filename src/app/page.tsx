@@ -42,6 +42,10 @@ function HomePageContent() {
     manhua: ComicSearchResult[];
   }>({ manhwa: [], manga: [], manhua: [] });
   const [recTab, setRecTab] = useState<"manhwa" | "manga" | "manhua">("manhwa");
+  const [personalizedRecs, setPersonalizedRecs] = useState<{
+    basedOnTitle: string;
+    comics: ComicSearchResult[];
+  } | null>(null);
 
   const [recentComics, setRecentComics] = useState<{
     manhwa: ComicSearchResult[];
@@ -125,6 +129,7 @@ function HomePageContent() {
     fetchTrending();
 
     // Load reading history from localStorage
+    setPersonalizedRecs(null);
     const savedHistory = localStorage.getItem("comiharth-history");
     if (savedHistory && !ignore) {
       try {
@@ -133,6 +138,21 @@ function HomePageContent() {
           (a, b) => new Date(b.lastReadAt).getTime() - new Date(a.lastReadAt).getTime()
         );
         setHistory(sorted.slice(0, 3)); // show top 3 items
+
+        const lastReadForSource = sorted.find((item) => item.provider === currentSource);
+        if (lastReadForSource && lastReadForSource.provider === "shinigami") {
+          fetch(`/api/comic/${lastReadForSource.provider}/${lastReadForSource.comicId}/similar`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((similarJson) => {
+              if (!ignore && similarJson?.success && Array.isArray(similarJson.data) && similarJson.data.length > 0) {
+                setPersonalizedRecs({
+                  basedOnTitle: lastReadForSource.comicTitle,
+                  comics: similarJson.data,
+                });
+              }
+            })
+            .catch(() => {});
+        }
       } catch (err) {
         console.error("Failed to parse history:", err);
       }
@@ -383,6 +403,19 @@ function HomePageContent() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* 3.5 Personalized Recommendations (Because You Read) */}
+      {personalizedRecs && personalizedRecs.comics.length > 0 && (
+        <section className="mx-auto w-full max-w-[1400px] px-4 md:px-8 flex flex-col gap-6">
+          <div className="flex items-center justify-between border-b border-border-dark/20 pb-4">
+            <h2 className="text-sm font-display font-extrabold text-foreground uppercase tracking-wider">
+              Because You Read{" "}
+              <span className="text-accent-green">{personalizedRecs.basedOnTitle}</span>
+            </h2>
+          </div>
+          <ComicSlider comics={personalizedRecs.comics} />
         </section>
       )}
 
