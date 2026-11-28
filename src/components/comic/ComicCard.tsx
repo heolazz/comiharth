@@ -19,7 +19,7 @@ export default function ComicCard({ comic, className = "" }: ComicCardProps) {
       case "manhua":
         return "bg-foreground text-surface border-transparent shadow-sm";
       case "manga":
-        return "bg-accent-green text-zinc-950 border-accent-green shadow-sm";
+        return "bg-accent-green text-white border-accent-green shadow-sm";
       default:
         return "bg-surface/90 text-muted-text border-border-dark/50";
     }

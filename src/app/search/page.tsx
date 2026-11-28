@@ -306,7 +306,7 @@ function SearchContent() {
           <SlidersHorizontal className="h-4 w-4" />
           <span>Filters</span>
           {activeFiltersCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-green px-1.5 text-[10px] font-extrabold text-zinc-950">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-green px-1.5 text-[10px] font-extrabold text-white">
               {activeFiltersCount}
             </span>
           )}
@@ -361,7 +361,7 @@ function SearchContent() {
                       onClick={() => handleTypeChange(t.id)}
                       className={`h-10 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                         selectedType === t.id
-                          ? "bg-accent-green text-zinc-950"
+                          ? "bg-accent-green text-white"
                           : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                       }`}
                     >
@@ -384,7 +384,7 @@ function SearchContent() {
                       onClick={() => handleStatusChange(s)}
                       className={`h-10 px-4 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer flex items-center gap-2 ${
                         selectedStatus === s
-                          ? "bg-accent-green text-zinc-950"
+                          ? "bg-accent-green text-white"
                           : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                       }`}
                     >
@@ -407,7 +407,7 @@ function SearchContent() {
                     onClick={() => handleThemeChange("all")}
                     className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                       selectedTheme === "all"
-                        ? "bg-accent-green text-zinc-950"
+                        ? "bg-accent-green text-white"
                         : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                     }`}
                   >
@@ -421,7 +421,7 @@ function SearchContent() {
                       onClick={() => handleThemeChange(t.slug)}
                       className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         selectedTheme === t.slug
-                          ? "bg-accent-green text-zinc-950"
+                          ? "bg-accent-green text-white"
                           : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                       }`}
                     >
@@ -442,7 +442,7 @@ function SearchContent() {
                     onClick={() => handleGenreChange("all")}
                     className={`h-9 px-3 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer flex items-center gap-1.5 ${
                       selectedGenre === "all"
-                        ? "bg-accent-green text-zinc-950"
+                        ? "bg-accent-green text-white"
                         : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                     }`}
                   >
@@ -457,7 +457,7 @@ function SearchContent() {
                         onClick={() => handleGenreChange(g.name)}
                         className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                           selectedGenre === g.name
-                            ? "bg-accent-green text-zinc-950"
+                            ? "bg-accent-green text-white"
                             : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                         }`}
                       >
@@ -486,7 +486,7 @@ function SearchContent() {
                         onClick={() => handleGenreChange(g.slug)}
                         className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                           selectedGenre === g.slug
-                            ? "bg-accent-green text-zinc-950"
+                            ? "bg-accent-green text-white"
                             : "bg-background/80 border border-border-dark/60 text-muted-text hover:bg-surface-hover hover:text-foreground hover:border-border-dark"
                         }`}
                       >
@@ -547,7 +547,7 @@ function SearchContent() {
           {currentPage > 1 && (
             <button
               onClick={() => handlePageChange(1)}
-              className="mt-3 px-4 py-2 rounded-xl bg-accent-green text-zinc-950 text-xs font-bold hover:bg-green-600 transition-all cursor-pointer"
+              className="mt-3 px-4 py-2 rounded-xl bg-accent-green text-white text-xs font-bold hover:bg-green-600 transition-all cursor-pointer"
             >
               Back to Page 1
             </button>
@@ -611,7 +611,7 @@ function SearchContent() {
                     aria-current={isActive ? "page" : undefined}
                     className={`flex h-10 min-w-9 sm:min-w-10 px-2.5 sm:px-3.5 items-center justify-center rounded-xl text-xs font-bold transition-all ${
                       isActive
-                        ? "bg-accent-green text-zinc-950 font-extrabold shadow-md shadow-accent-green/20 cursor-default"
+                        ? "bg-accent-green text-white font-extrabold shadow-md shadow-accent-green/20 cursor-default"
                         : isLoading
                         ? "opacity-40 bg-surface border border-border-dark/60 text-muted-text cursor-not-allowed"
                         : "bg-surface border border-border-dark/60 text-muted-text hover:text-foreground hover:border-accent-green/40 hover:bg-surface-hover cursor-pointer active:scale-95"

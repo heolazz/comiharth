@@ -314,7 +314,7 @@ export default function ReaderPage({
         <div className="flex gap-4">
           <button
             onClick={() => window.location.reload()}
-            className="flex items-center gap-2 px-6 h-11 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-zinc-950 transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-6 h-11 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-white transition-colors cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
             <span>Retry Connection</span>

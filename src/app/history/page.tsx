@@ -125,7 +125,7 @@ export default function HistoryPage() {
           </div>
           <Link
             href="/"
-            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-zinc-950 transition-colors cursor-pointer mt-2 shadow-md glow-green-sm"
+            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-accent-green hover:bg-green-600 text-xs font-bold text-white transition-colors cursor-pointer mt-2 shadow-md glow-green-sm"
           >
             <Compass className="h-4 w-4" />
             <span>Discover Comics</span>
@@ -168,7 +168,7 @@ export default function HistoryPage() {
                   
                   {/* Dynamic Badges */}
                   <div className="absolute top-2 left-2 flex flex-wrap gap-1.5 z-10">
-                    <span className="text-[9px] md:text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border backdrop-blur-md bg-accent-green text-zinc-950 border-accent-green shadow-sm">
+                    <span className="text-[9px] md:text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border backdrop-blur-md bg-accent-green text-white border-accent-green shadow-sm">
                       CH. {item.chapterNumber}
                     </span>
                   </div>
@@ -185,7 +185,7 @@ export default function HistoryPage() {
                   
                   {/* Play Button Overlay */}
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                    <div className="h-10 w-10 md:h-12 md:w-12 rounded-full bg-accent-green text-zinc-950 flex items-center justify-center shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
+                    <div className="h-10 w-10 md:h-12 md:w-12 rounded-full bg-accent-green text-white flex items-center justify-center shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
                       <Play className="h-4 w-4 md:h-5 md:w-5 fill-current ml-1" />
                     </div>
                   </div>

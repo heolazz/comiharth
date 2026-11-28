@@ -127,7 +127,7 @@ export default function ReaderSettings({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="mt-6 w-full py-2.5 rounded-xl bg-accent-green hover:bg-green-600 text-zinc-950 text-xs font-bold shadow-lg transition-colors cursor-pointer"
+          className="mt-6 w-full py-2.5 rounded-xl bg-accent-green hover:bg-green-600 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer"
         >
           Apply Preferences
         </button>
